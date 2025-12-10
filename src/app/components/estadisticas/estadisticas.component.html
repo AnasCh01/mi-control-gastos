@@ -1,0 +1,322 @@
+<div class="estadisticas-container">
+  <!-- Header -->
+  <div class="page-header">
+    <h1>📊 Análisis Estadístico</h1>
+    <p class="page-description">
+      Visualiza gráficos y análisis detallados de tus finanzas. 
+      Descubre patrones de gasto, identifica áreas de mejora y toma decisiones informadas.
+    </p>
+  </div>
+
+  <!-- Cargando -->
+  <div *ngIf="cargando" class="cargando">
+    <div class="spinner"></div>
+    <p>Generando estadísticas...</p>
+  </div>
+
+  <!-- Sin datos -->
+  <div *ngIf="!cargando && movimientos.length === 0" class="sin-datos">
+    <div class="empty-state">
+      <div class="empty-icon">📊</div>
+      <h3>No hay datos para analizar</h3>
+      <p>Agrega algunos movimientos para ver estadísticas y gráficos.</p>
+      <a routerLink="/agregar" class="btn btn-primary">
+        <i>➕</i> Agregar Movimiento
+      </a>
+    </div>
+  </div>
+
+  <!-- Con datos -->
+  <div *ngIf="!cargando && movimientos.length > 0" class="contenido-estadisticas">
+    <!-- Resumen rápido -->
+    <div class="resumen-rapido">
+      <div class="grid grid-4">
+        <div class="stat-card">
+          <div class="stat-icon ingreso">
+            <i>💰</i>
+          </div>
+          <div class="stat-content">
+            <h3>Total Ingresos</h3>
+            <p class="stat-value ingreso">{{ totalIngresos | currency:'EUR':'symbol':'1.2-2' }}</p>
+            <p class="stat-desc">{{ categoriasIngreso.length }} categorías</p>
+          </div>
+        </div>
+        
+        <div class="stat-card">
+          <div class="stat-icon gasto">
+            <i>💸</i>
+          </div>
+          <div class="stat-content">
+            <h3>Total Gastos</h3>
+            <p class="stat-value gasto">{{ totalGastos | currency:'EUR':'symbol':'1.2-2' }}</p>
+            <p class="stat-desc">{{ categoriasGasto.length }} categorías</p>
+          </div>
+        </div>
+        
+        <div class="stat-card">
+          <div class="stat-icon" [ngClass]="balance >= 0 ? 'ingreso' : 'gasto'">
+            <i>{{ balance >= 0 ? '📈' : '📉' }}</i>
+          </div>
+          <div class="stat-content">
+            <h3>Balance</h3>
+            <p class="stat-value" [ngClass]="balance >= 0 ? 'ingreso' : 'gasto'">
+              {{ balance | currency:'EUR':'symbol':'1.2-2' }}
+            </p>
+            <p class="stat-desc">
+              {{ balance >= 0 ? 'Saldo positivo' : 'Saldo negativo' }}
+            </p>
+          </div>
+        </div>
+        
+        <div class="stat-card">
+          <div class="stat-icon">
+            <i>📅</i>
+          </div>
+          <div class="stat-content">
+            <h3>Rango</h3>
+            <p class="stat-value">
+              {{ 
+                rangoFechas === 'mes' ? 'Último mes' :
+                rangoFechas === 'trimestre' ? 'Último trimestre' :
+                rangoFechas === 'año' ? 'Último año' : 'Todo'
+              }}
+            </p>
+            <p class="stat-desc">{{ movimientos.length }} movimientos</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Controles -->
+    <div class="controles-estadisticas">
+      <div class="controles-left">
+        <div class="rango-buttons">
+          <button class="rango-btn" 
+                  [class.active]="rangoFechas === 'mes'"
+                  (click)="cambiarRango('mes')">
+            Último mes
+          </button>
+          <button class="rango-btn" 
+                  [class.active]="rangoFechas === 'trimestre'"
+                  (click)="cambiarRango('trimestre')">
+            Trimestre
+          </button>
+          <button class="rango-btn" 
+                  [class.active]="rangoFechas === 'año'"
+                  (click)="cambiarRango('año')">
+            Último año
+          </button>
+          <button class="rango-btn" 
+                  [class.active]="rangoFechas === 'todo'"
+                  (click)="cambiarRango('todo')">
+            Todo
+          </button>
+        </div>
+      </div>
+      
+      <div class="controles-right">
+        <div class="tipo-grafico-buttons">
+          <button class="tipo-btn" 
+                  [class.active]="tipoGrafico === 'pastel'"
+                  (click)="cambiarTipoGrafico('pastel')"
+                  title="Gráfico de pastel">
+            <i>🥧</i>
+          </button>
+          <button class="tipo-btn" 
+                  [class.active]="tipoGrafico === 'barras'"
+                  (click)="cambiarTipoGrafico('barras')"
+                  title="Gráfico de barras">
+            <i>📊</i>
+          </button>
+          <button class="tipo-btn" 
+                  [class.active]="tipoGrafico === 'lineas'"
+                  (click)="cambiarTipoGrafico('lineas')"
+                  title="Gráfico de líneas">
+            <i>📈</i>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Top categorías -->
+    <div class="top-categorias">
+      <div class="grid grid-2">
+        <!-- Top gastos -->
+        <div class="card">
+          <div class="card-header">
+            <h3><i>💸</i> Top Gastos</h3>
+            <button class="btn-exportar" (click)="exportarGrafico('gastos')" title="Exportar gráfico">
+              <i>📥</i>
+            </button>
+          </div>
+          <div class="card-content">
+            <div class="lista-categorias">
+              <div *ngFor="let categoria of getTopCategoriasGasto(5)" class="categoria-item">
+                <div class="categoria-info">
+                  <span class="categoria-nombre">{{ categoria.nombre }}</span>
+                  <div class="categoria-bar">
+                    <div class="bar-fill" [style.width.%]="categoria.porcentaje" 
+                         [style.background]="categoria.color"></div>
+                  </div>
+                </div>
+                <div class="categoria-valor">
+                  <strong>{{ categoria.total | currency:'EUR':'symbol':'1.2-2' }}</strong>
+                  <span class="categoria-porcentaje">{{ categoria.porcentaje.toFixed(1) }}%</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="card-footer">
+            <p>Total: {{ totalGastos | currency:'EUR':'symbol':'1.2-2' }}</p>
+          </div>
+        </div>
+
+        <!-- Top ingresos -->
+        <div class="card">
+          <div class="card-header">
+            <h3><i>💰</i> Top Ingresos</h3>
+            <button class="btn-exportar" (click)="exportarGrafico('ingresos')" title="Exportar gráfico">
+              <i>📥</i>
+            </button>
+          </div>
+          <div class="card-content">
+            <div class="lista-categorias">
+              <div *ngFor="let categoria of getTopCategoriasIngreso(5)" class="categoria-item">
+                <div class="categoria-info">
+                  <span class="categoria-nombre">{{ categoria.nombre }}</span>
+                  <div class="categoria-bar">
+                    <div class="bar-fill" [style.width.%]="categoria.porcentaje" 
+                         [style.background]="categoria.color"></div>
+                  </div>
+                </div>
+                <div class="categoria-valor">
+                  <strong>{{ categoria.total | currency:'EUR':'symbol':'1.2-2' }}</strong>
+                  <span class="categoria-porcentaje">{{ categoria.porcentaje.toFixed(1) }}%</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="card-footer">
+            <p>Total: {{ totalIngresos | currency:'EUR':'symbol':'1.2-2' }}</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Gráficos principales -->
+    <div class="graficos-principales">
+      <div class="grid grid-2">
+        <!-- Gráfico de gastos -->
+        <div class="card grafico-card">
+          <div class="card-header">
+            <h3><i>📉</i> Distribución de Gastos</h3>
+            <div class="grafico-acciones">
+              <button class="btn-exportar" (click)="exportarGrafico('gastos')">
+                <i>📥</i> Exportar
+              </button>
+            </div>
+          </div>
+          <div class="card-content">
+            <div class="grafico-container">
+              <canvas id="graficoGastos"></canvas>
+            </div>
+          </div>
+          <div class="card-footer">
+            <p>Haz clic en las leyendas para filtrar</p>
+          </div>
+        </div>
+
+        <!-- Gráfico de ingresos -->
+        <div class="card grafico-card">
+          <div class="card-header">
+            <h3><i>📈</i> Distribución de Ingresos</h3>
+            <div class="grafico-acciones">
+              <button class="btn-exportar" (click)="exportarGrafico('ingresos')">
+                <i>📥</i> Exportar
+              </button>
+            </div>
+          </div>
+          <div class="card-content">
+            <div class="grafico-container">
+              <canvas id="graficoIngresos"></canvas>
+            </div>
+          </div>
+          <div class="card-footer">
+            <p>Haz clic en las leyendas para filtrar</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Gráfico comparativo -->
+    <div class="grafico-comparativo">
+      <div class="card">
+        <div class="card-header">
+          <h3><i>⚖️</i> Comparativa Mensual</h3>
+          <div class="grafico-acciones">
+            <button class="btn-exportar" (click)="exportarGrafico('comparativa')">
+              <i>📥</i> Exportar
+            </button>
+          </div>
+        </div>
+        <div class="card-content">
+          <div class="grafico-container">
+            <canvas id="graficoComparativa"></canvas>
+          </div>
+        </div>
+        <div class="card-footer">
+          <p>Comparativa de ingresos vs gastos en los últimos meses</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Insights -->
+    <div class="insights">
+      <div class="card">
+        <h3><i>💡</i> Insights y Recomendaciones</h3>
+        <div class="insights-grid">
+          <div class="insight" *ngIf="getTopCategoriasGasto(1).length > 0">
+            <div class="insight-icon" style="background: #FEE2E2; color: #EF4444;">
+              <i>🎯</i>
+            </div>
+            <div class="insight-content">
+              <h4>Mayor gasto</h4>
+              <p>Tu mayor gasto es en <strong>{{ getTopCategoriasGasto(1)[0].nombre }}</strong> 
+                 con {{ getTopCategoriasGasto(1)[0].porcentaje.toFixed(1) }}% del total.</p>
+            </div>
+          </div>
+          
+          <div class="insight" *ngIf="balance < 0">
+            <div class="insight-icon" style="background: #FEF3C7; color: #D97706;">
+              <i>⚠️</i>
+            </div>
+            <div class="insight-content">
+              <h4>Balance negativo</h4>
+              <p>Tus gastos superan tus ingresos. Considera reducir gastos en las categorías principales.</p>
+            </div>
+          </div>
+          
+          <div class="insight" *ngIf="getTopCategoriasGasto().length > 2">
+            <div class="insight-icon" style="background: #D1FAE5; color: #10B981;">
+              <i>✅</i>
+            </div>
+            <div class="insight-content">
+              <h4>Diversificación</h4>
+              <p>Tus gastos están distribuidos en {{ categoriasGasto.length }} categorías diferentes.</p>
+            </div>
+          </div>
+          
+          <div class="insight" *ngIf="totalIngresos > 0">
+            <div class="insight-icon" style="background: #E0E7FF; color: #4F46E5;">
+              <i>📊</i>
+            </div>
+            <div class="insight-content">
+              <h4>Proporción</h4>
+              <p>Los gastos representan el {{ (totalGastos / totalIngresos * 100).toFixed(1) }}% de tus ingresos.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

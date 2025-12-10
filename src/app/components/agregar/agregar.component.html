@@ -1,0 +1,187 @@
+<div class="agregar-container">
+  <!-- Header con navegación -->
+  <div class="page-header">
+    <a routerLink="/" class="back-link">
+      <i>←</i> Volver al Inicio
+    </a>
+    <h1>{{ getTituloSeccion() }}</h1>
+    <p class="page-description">
+      Registra tus {{ tipo === 'ingreso' ? 'ingresos' : 'gastos' }} de manera rápida y organizada. 
+      Selecciona el tipo, ingresa el monto y categoriza tu movimiento para mantener un control preciso.
+    </p>
+  </div>
+
+  <!-- Mensaje de éxito -->
+  <div *ngIf="mostrarExito" class="alert alert-success">
+    {{ mensajeExito }}
+  </div>
+
+  <!-- Selector de tipo -->
+  <div class="tipo-selector">
+    <div class="selector-card" [class.active]="tipo === 'ingreso'" (click)="tipo = 'ingreso'; cambiarTipo()">
+      <div class="selector-icon" style="background: #D1FAE5; color: #065F46;">
+        <i>💰</i>
+      </div>
+      <h3>Ingreso</h3>
+      <p>Registra dinero que recibes</p>
+    </div>
+    
+    <div class="selector-card" [class.active]="tipo === 'gasto'" (click)="tipo = 'gasto'; cambiarTipo()">
+      <div class="selector-icon" style="background: #FEE2E2; color: #991B1B;">
+        <i>💸</i>
+      </div>
+      <h3>Gasto</h3>
+      <p>Registra dinero que gastas</p>
+    </div>
+  </div>
+
+  <!-- Formulario -->
+  <div class="form-container">
+    <form (ngSubmit)="onSubmit()" #movimientoForm="ngForm">
+      <div class="form-grid">
+        <!-- Categoría -->
+        <div class="form-group">
+          <label for="categoria">
+            <i>🏷️</i> Categoría
+            <span *ngIf="getCategoriaSeleccionada()" class="categoria-seleccionada">
+              {{ getCategoriaSeleccionada()?.icono }} {{ getCategoriaSeleccionada()?.nombre }}
+            </span>
+          </label>
+          <div class="categorias-grid">
+            <div *ngFor="let categoria of categoriasFiltradas" 
+                 class="categoria-option"
+                 [class.selected]="categoriaId === categoria.id"
+                 [style.border-color]="categoria.color"
+                 (click)="categoriaId = categoria.id">
+              <div class="categoria-icon" [style.background]="categoria.color + '20'">
+                <span [style.color]="categoria.color">{{ categoria.icono }}</span>
+              </div>
+              <span class="categoria-nombre">{{ categoria.nombre }}</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Monto -->
+        <div class="form-group">
+          <label for="monto"><i>💰</i> Monto (€)</label>
+          <div class="input-with-icon">
+            <input type="number" 
+                   id="monto" 
+                   [(ngModel)]="monto" 
+                   name="monto" 
+                   placeholder="0.00" 
+                   min="0.01" 
+                   step="0.01" 
+                   required
+                   class="monto-input">
+            <span class="input-icon">€</span>
+          </div>
+          <small class="input-hint">Ingresa el monto del {{ tipo === 'ingreso' ? 'ingreso' : 'gasto' }}</small>
+        </div>
+
+        <!-- Fecha -->
+        <div class="form-group">
+          <label for="fecha"><i>📅</i> Fecha</label>
+          <input type="date" 
+                 id="fecha" 
+                 [(ngModel)]="fecha" 
+                 name="fecha" 
+                 required
+                 class="date-input">
+        </div>
+
+        <!-- Descripción -->
+        <div class="form-group full-width">
+          <label for="descripcion"><i>📝</i> Descripción (Opcional)</label>
+          <textarea 
+            id="descripcion" 
+            [(ngModel)]="descripcion" 
+            name="descripcion" 
+            rows="3" 
+            placeholder="Ej: {{ tipo === 'ingreso' ? 'Pago por trabajo freelance' : 'Compra en el supermercado' }}"
+            class="descripcion-input"></textarea>
+          <small class="input-hint">Añade detalles adicionales sobre este movimiento</small>
+        </div>
+      </div>
+
+      <!-- Resumen previo -->
+      <div *ngIf="monto && monto > 0" class="resumen-previo">
+        <h3><i>👁️</i> Vista Previa</h3>
+        <div class="resumen-card">
+          <div class="resumen-header" [style.background]="tipo === 'ingreso' ? '#D1FAE5' : '#FEE2E2'">
+            <span class="resumen-tipo" [style.color]="tipo === 'ingreso' ? '#065F46' : '#991B1B'">
+              {{ tipo === 'ingreso' ? '💰 INGRESO' : '💸 GASTO' }}
+            </span>
+          </div>
+          <div class="resumen-body">
+            <div class="resumen-item">
+              <span>Categoría:</span>
+              <strong>{{ getCategoriaSeleccionada()?.nombre || 'Sin categoría' }}</strong>
+            </div>
+            <div class="resumen-item">
+              <span>Monto:</span>
+              <strong [style.color]="tipo === 'ingreso' ? '#065F46' : '#991B1B'">
+                {{ tipo === 'ingreso' ? '+' : '-' }}{{ monto | currency:'EUR':'symbol':'1.2-2' }}
+              </strong>
+            </div>
+            <div class="resumen-item">
+              <span>Fecha:</span>
+              <strong>{{ fecha | date:'dd/MM/yyyy' }}</strong>
+            </div>
+            <div *ngIf="descripcion" class="resumen-item">
+              <span>Descripción:</span>
+              <em>{{ descripcion }}</em>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Botones de acción -->
+      <div class="form-actions">
+        <button type="button" 
+                class="btn btn-outline" 
+                (click)="resetearFormulario()"
+                [disabled]="cargando">
+          <i>🔄</i> Limpiar Formulario
+        </button>
+        
+        <button type="submit" 
+                class="btn btn-primary" 
+                [disabled]="!monto || monto <= 0 || cargando">
+          <i *ngIf="!cargando">{{ tipo === 'ingreso' ? '💰' : '💸' }}</i>
+          <span *ngIf="cargando" class="spinner"></span>
+          {{ cargando ? 'Registrando...' : getTextoBoton() }}
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Consejos útiles -->
+  <div class="consejos-section">
+    <div class="card">
+      <h3><i>💡</i> Consejos para un buen registro</h3>
+      <div class="consejos-grid">
+        <div class="consejo">
+          <div class="consejo-icon">🎯</div>
+          <h4>Sé específico</h4>
+          <p>Usa descripciones claras que te ayuden a recordar el propósito del movimiento.</p>
+        </div>
+        <div class="consejo">
+          <div class="consejo-icon">🏷️</div>
+          <h4>Categoriza bien</h4>
+          <p>La categorización correcta te ayudará a analizar tus patrones de gasto.</p>
+        </div>
+        <div class="consejo">
+          <div class="consejo-icon">⏰</div>
+          <h4>Registra inmediatamente</h4>
+          <p>Registra tus movimientos tan pronto ocurran para no olvidar detalles.</p>
+        </div>
+        <div class="consejo">
+          <div class="consejo-icon">📊</div>
+          <h4>Revisa periódicamente</h4>
+          <p>Revisa tu historial semanalmente para mantener el control de tus finanzas.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

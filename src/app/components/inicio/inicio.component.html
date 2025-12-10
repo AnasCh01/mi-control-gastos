@@ -1,0 +1,162 @@
+<div class="inicio-container">
+  <!-- Hero Section -->
+  <section class="hero-section">
+    <div class="card">
+      <h1>Bienvenido a Mi Control de Gastos</h1>
+      <p class="hero-description">
+        Aplicación web desarrollada en Angular que permite registrar ingresos y gastos personales. 
+        Facilita llevar un control sencillo de tus finanzas, visualizando movimientos y obteniendo 
+        un resumen general de tu situación económica.
+      </p>
+      <div class="hero-actions">
+        <a routerLink="/agregar" class="btn btn-primary">
+          <i>➕</i> Registrar Movimiento
+        </a>
+        <a routerLink="/historial" class="btn btn-outline">
+          <i>📋</i> Ver Historial Completo
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Resumen Financiero -->
+  <section class="resumen-section">
+    <h2>📊 Resumen Financiero</h2>
+    <div class="grid grid-3">
+      <!-- Ingresos -->
+      <div class="card text-center">
+        <div class="resumen-icon" style="background: #D1FAE5; color: #065F46;">
+          <i>💰</i>
+        </div>
+        <h3>Ingresos Totales</h3>
+        <p class="resumen-valor" style="color: #065F46;">
+          {{ resumen?.ingresos || 0 | currency:'EUR':'symbol':'1.2-2' }}
+        </p>
+        <p class="resumen-desc">Total de ingresos registrados</p>
+      </div>
+
+      <!-- Gastos -->
+      <div class="card text-center">
+        <div class="resumen-icon" style="background: #FEE2E2; color: #991B1B;">
+          <i>💸</i>
+        </div>
+        <h3>Gastos Totales</h3>
+        <p class="resumen-valor" style="color: #991B1B;">
+          {{ resumen?.gastos || 0 | currency:'EUR':'symbol':'1.2-2' }}
+        </p>
+        <p class="resumen-desc">Total de gastos registrados</p>
+      </div>
+
+      <!-- Balance -->
+      <div class="card text-center">
+        <div class="resumen-icon" [style.background]="getBalance() >= 0 ? '#D1FAE5' : '#FEE2E2'" 
+             [style.color]="getBalance() >= 0 ? '#065F46' : '#991B1B'">
+          <i>{{ getBalance() >= 0 ? '📈' : '📉' }}</i>
+        </div>
+        <h3>Balance Actual</h3>
+        <p class="resumen-valor" [ngClass]="balanceColor">
+          {{ getBalance() | currency:'EUR':'symbol':'1.2-2' }}
+        </p>
+        <p class="resumen-desc">
+          {{ getBalance() >= 0 ? '¡Excelente gestión!' : 'Revisa tus gastos' }}
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Últimos Movimientos -->
+  <section class="ultimos-movimientos" *ngIf="ultimosMovimientos.length > 0">
+    <div class="section-header">
+      <h2>🕐 Últimos Movimientos</h2>
+      <a routerLink="/historial" class="btn btn-outline">Ver Todos</a>
+    </div>
+    
+    <div class="table-container">
+      <table>
+        <thead>
+          <tr>
+            <th>Fecha</th>
+            <th>Tipo</th>
+            <th>Monto</th>
+            <th>Categoría</th>
+            <th>Descripción</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let m of ultimosMovimientos">
+            <td>{{ m.fecha | date:'dd/MM/yyyy' }}</td>
+            <td>
+              <span class="badge" [ngClass]="m.tipo === 'ingreso' ? 'badge-ingreso' : 'badge-gasto'">
+                {{ m.tipo === 'ingreso' ? 'Ingreso' : 'Gasto' }}
+              </span>
+            </td>
+            <td [ngClass]="m.tipo === 'ingreso' ? 'text-green-600' : 'text-red-600'">
+              {{ m.tipo === 'ingreso' ? '+' : '-' }} {{ m.monto | currency:'EUR':'symbol':'1.2-2' }}
+            </td>
+            <td>{{ m.categoria }}</td>
+            <td>{{ m.descripcion || 'Sin descripción' }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Acciones Rápidas -->
+  <section class="acciones-rapidas">
+    <h2>🚀 Acciones Rápidas</h2>
+    <div class="grid grid-2">
+      <div class="card">
+        <h3>📝 Agregar Movimiento</h3>
+        <p>Registra un nuevo ingreso o gasto en tu historial financiero.</p>
+        <a routerLink="/agregar" class="btn btn-primary">Ir a Agregar</a>
+      </div>
+      
+      <div class="card">
+        <h3>📋 Ver Historial Completo</h3>
+        <p>Consulta todos tus movimientos registrados ordenados por fecha.</p>
+        <a routerLink="/historial" class="btn btn-secondary">Ver Historial</a>
+      </div>
+      
+      <div class="card">
+        <h3>📊 Análisis Estadístico</h3>
+        <p>Visualiza gráficos de tus gastos por categoría.</p>
+        <a routerLink="/estadisticas" class="btn btn-secondary">Ver Estadísticas</a>
+      </div>
+      
+      <div class="card">
+        <h3>🎯 Objetivo de Ahorro</h3>
+        <p>Establece y sigue tus metas de ahorro mensuales.</p>
+        <button class="btn btn-outline" disabled>Próximamente</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Público Objetivo -->
+  <section class="publico-objetivo">
+    <div class="card">
+      <h2>👥 ¿Para quién es esta aplicación?</h2>
+      <p class="target-description">
+        Mi Control de Gastos está dirigida a <strong>jóvenes y adultos</strong> que desean tener un mayor control 
+        sobre su economía diaria sin necesidad de usar herramientas complejas o externas. 
+        Es perfecta para:
+      </p>
+      <div class="grid grid-3">
+        <div class="target-card">
+          <div class="target-icon">🎓</div>
+          <h4>Estudiantes</h4>
+          <p>Control de gastos universitarios y manejo de presupuesto mensual.</p>
+        </div>
+        <div class="target-card">
+          <div class="target-icon">💼</div>
+          <h4>Profesionales</h4>
+          <p>Gestión de ingresos, gastos fijos y ahorros para metas futuras.</p>
+        </div>
+        <div class="target-card">
+          <div class="target-icon">👨‍👩‍👧‍👦</div>
+          <h4>Familias</h4>
+          <p>Control del presupuesto familiar y seguimiento de gastos del hogar.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>

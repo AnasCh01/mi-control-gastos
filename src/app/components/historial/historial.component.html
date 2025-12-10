@@ -1,0 +1,145 @@
+<div class="historial-container">
+  <!-- Header -->
+  <div class="page-header">
+    <h1>📋 Historial de Movimientos</h1>
+    <p>Consulta y gestiona todos tus movimientos registrados</p>
+  </div>
+
+  <!-- Cargando -->
+  <div *ngIf="cargando" class="cargando">
+    <div class="spinner"></div>
+    <p>Cargando historial...</p>
+  </div>
+
+  <!-- Sin movimientos -->
+  <div *ngIf="!cargando && movimientos.length === 0" class="sin-movimientos">
+    <div class="empty-state">
+      <div class="empty-icon">📭</div>
+      <h3>No hay movimientos registrados</h3>
+      <p>Comienza agregando tu primer movimiento</p>
+      <a routerLink="/agregar" class="btn btn-primary">
+        <i>➕</i> Agregar Primer Movimiento
+      </a>
+    </div>
+  </div>
+
+  <!-- Con movimientos -->
+  <div *ngIf="!cargando && movimientos.length > 0">
+    <!-- Estadísticas -->
+    <div class="estadisticas">
+      <div class="stat-card">
+        <h4>Total Ingresos</h4>
+        <p class="stat-value ingreso">{{ totalIngresos | currency:'EUR':'symbol':'1.2-2' }}</p>
+      </div>
+      <div class="stat-card">
+        <h4>Total Gastos</h4>
+        <p class="stat-value gasto">{{ totalGastos | currency:'EUR':'symbol':'1.2-2' }}</p>
+      </div>
+      <div class="stat-card">
+        <h4>Balance</h4>
+        <p class="stat-value" [ngClass]="balanceTotal >= 0 ? 'ingreso' : 'gasto'">
+          {{ balanceTotal | currency:'EUR':'symbol':'1.2-2' }}
+        </p>
+      </div>
+      <div class="stat-card">
+        <h4>Movimientos</h4>
+        <p class="stat-value">{{ movimientosFiltrados.length }} / {{ movimientos.length }}</p>
+      </div>
+    </div>
+
+    <!-- Filtros -->
+    <div class="filtros">
+      <div class="filtro-group">
+        <select [(ngModel)]="filtroTipo" (ngModelChange)="aplicarFiltros()">
+          <option value="">Todos los tipos</option>
+          <option value="ingreso">Ingresos</option>
+          <option value="gasto">Gastos</option>
+        </select>
+      </div>
+      
+      <div class="filtro-group">
+        <select [(ngModel)]="filtroCategoria" (ngModelChange)="aplicarFiltros()">
+          <option value="">Todas las categorías</option>
+          <option *ngFor="let cat of getCategoriasUnicas()" [value]="cat">
+            {{ cat }}
+          </option>
+        </select>
+      </div>
+      
+      <div class="filtro-group">
+        <input type="text" 
+               [(ngModel)]="filtroTexto" 
+               (ngModelChange)="aplicarFiltros()"
+               placeholder="Buscar...">
+      </div>
+      
+      <button class="btn btn-outline" (click)="limpiarFiltros()">
+        <i>🔄</i> Limpiar
+      </button>
+    </div>
+
+    <!-- Tabla -->
+    <div class="table-container">
+      <table>
+        <thead>
+          <tr>
+            <th>Fecha</th>
+            <th>Tipo</th>
+            <th>Categoría</th>
+            <th>Monto</th>
+            <th>Descripción</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let movimiento of movimientosFiltrados">
+            <td>{{ movimiento.fecha | date:'dd/MM/yyyy' }}</td>
+            <td>
+              <span class="badge" 
+                    [style.background]="getColorTipo(movimiento.tipo) + '20'"
+                    [style.color]="getColorTipo(movimiento.tipo)">
+                {{ getIconoTipo(movimiento.tipo) }} {{ movimiento.tipo }}
+              </span>
+            </td>
+            <td>{{ movimiento.categoria }}</td>
+            <td [ngClass]="movimiento.tipo === 'ingreso' ? 'ingreso' : 'gasto'">
+              <strong>
+                {{ movimiento.tipo === 'ingreso' ? '+' : '-' }}
+                {{ movimiento.monto | currency:'EUR':'symbol':'1.2-2' }}
+              </strong>
+            </td>
+            <td>{{ movimiento.descripcion || 'Sin descripción' }}</td>
+            <td>
+              <div class="acciones">
+                <button *ngIf="movimientoAEliminar !== movimiento.id" 
+                        class="btn-eliminar" 
+                        (click)="eliminarMovimiento(movimiento.id)"
+                        title="Eliminar">
+                  <i>🗑️</i>
+                </button>
+                
+                <div *ngIf="movimientoAEliminar === movimiento.id" class="confirmacion">
+                  <span>¿Eliminar?</span>
+                  <button class="btn-confirmar" (click)="eliminarMovimiento(movimiento.id)">
+                    <i>✓</i>
+                  </button>
+                  <button class="btn-cancelar" (click)="cancelarEliminar()">
+                    <i>✗</i>
+                  </button>
+                </div>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      
+      <!-- Sin resultados con filtros -->
+      <div *ngIf="movimientosFiltrados.length === 0 && movimientos.length > 0" class="sin-resultados-filtro">
+        <p>No se encontraron movimientos con los filtros aplicados</p>
+        <button class="btn btn-outline" (click)="limpiarFiltros()">
+          <i>🔄</i> Limpiar filtros
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
